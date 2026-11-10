@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0f1216">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finanze">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Le Mie Finanze · Rapido</title>
+<style>
+:root { --bg:#0f1216; --card:#1b2028; --card2:#252c37; --line:#2e3644; --text:#eef1f5; --muted:#8d97a5; --accent:#1db97a; --red:#ef5350; --blue:#4f9dff; --amber:#f5a623;
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin:0; background:var(--bg); color:var(--text); font: 16px/1.4 -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; overscroll-behavior-y: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+header { position: sticky; top:0; z-index:10; background:var(--bg); padding: calc(10px + var(--safe-t)) 16px 8px; display:flex; align-items:center; gap:10px; }
+header h1 { font-size:19px; margin:0; flex:1; }
+.logo { width:30px; height:30px; border-radius:9px; background:var(--accent); display:grid; place-items:center; font-weight:800; color:#fff; }
+main { padding: 4px 14px calc(150px + var(--safe-b)); max-width: 560px; margin: 0 auto; }
+.tabs { position: fixed; left:0; right:0; bottom:0; z-index:20; background: rgba(22,26,32,.96); backdrop-filter: blur(10px); border-top:1px solid var(--line); display:flex; padding: 6px 6px calc(6px + var(--safe-b)); }
+.tabs button { flex:1; border:none; background:none; color:var(--muted); padding:6px 0; font-size:12px; display:flex; flex-direction:column; align-items:center; gap:2px; position:relative; }
+.tabs button .i { font-size:21px; }
+.tabs button.on { color: var(--accent); }
+.tabs .badge { position:absolute; top:0; left:calc(50% + 6px); background:var(--amber); color:#111; font-weight:700; border-radius:10px; padding:0 6px; font-size:11px; }
+.seg { display:flex; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px; gap:4px; margin-bottom:12px; }
+.seg button { flex:1; border:none; background:none; padding:10px 0; border-radius:10px; font-weight:700; color:var(--muted); }
+.seg button.on.GASTO { background:var(--red); color:#fff; } .seg button.on.GANHO { background:var(--accent); color:#fff; } .seg button.on.TRANSFERENCIA { background:var(--blue); color:#fff; }
+.amount { display:flex; align-items:baseline; justify-content:center; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px; }
+.amount span { color:var(--muted); font-size:20px; font-weight:600; }
+.amount input { border:none; background:none; outline:none; font-size:40px; font-weight:800; width:100%; text-align:center; min-width:0; }
+.amount.GASTO input { color:var(--red); } .amount.GANHO input { color:var(--accent); } .amount.TRANSFERENCIA input { color:var(--blue); }
+.field { margin-bottom: 12px; }
+.field > label { display:block; font-size:13px; color:var(--muted); font-weight:600; margin: 0 2px 6px; }
+input[type=text], input[type=password], input[type=date], select { width:100%; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; outline:none; -webkit-appearance:none; appearance:none; }
+input:focus, select:focus { border-color: var(--accent); }
+input[type=date] { color-scheme: dark; min-height: 46px; }
+.cats { display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; }
+.cats button { border:1px solid var(--line); background:var(--card); border-radius:14px; padding:10px 4px 8px; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11.5px; line-height:1.15; min-height:74px; text-align:center; }
+.cats button .e { font-size:22px; width:36px; height:36px; border-radius:11px; display:grid; place-items:center; }
+.cats button.on { border-color: var(--accent); background: rgba(29,185,122,.16); font-weight:700; }
+.more-cats { grid-column: 1 / -1; border:none !important; background:none !important; min-height:0 !important; color:var(--accent); font-weight:600; padding:6px !important; }
+.chips { display:flex; flex-wrap:wrap; gap:7px; }
+.chips button { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:8px 13px; font-size:14px; }
+.chips button.on { border-color:var(--accent); background:rgba(29,185,122,.16); font-weight:700; }
+.row { display:flex; gap:10px; } .row > * { flex:1; min-width:0; }
+.save { position: fixed; left:0; right:0; bottom: calc(62px + var(--safe-b)); padding: 10px 14px; z-index:15; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+.save button { width:100%; max-width:532px; display:block; margin:0 auto; border:none; border-radius:16px; padding:16px; font-size:17px; font-weight:800; color:#fff; background:var(--accent); }
+.save button:disabled { opacity:.45; }
+.save button.GASTO { background:var(--red); } .save button.TRANSFERENCIA { background:var(--blue); }
+details { background:var(--card); border:1px solid var(--line); border-radius:14px; padding: 0 12px; margin-bottom:12px; }
+details summary { padding:12px 0; color:var(--muted); font-weight:600; list-style:none; }
+details summary::-webkit-details-marker { display:none; }
+details[open] summary { border-bottom:1px solid var(--line); margin-bottom:12px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px; }
+.card h2 { font-size:16px; margin:0 0 8px; }
+.muted { color:var(--muted); } .small { font-size:13px; } .pos { color:var(--accent); } .neg { color:var(--red); }
+.tx { display:flex; gap:12px; align-items:center; padding:11px 2px; border-bottom:1px solid var(--line); }
+.tx:last-child { border-bottom:none; }
+.tx .e { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; font-size:19px; flex:0 0 38px; }
+.tx .info { flex:1; min-width:0; } .tx .d { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tx .m { color:var(--muted); font-size:12.5px; } .tx .a { font-weight:700; white-space:nowrap; }
+.day { color:var(--muted); font-size:12.5px; font-weight:700; margin: 14px 4px 4px; text-transform: capitalize; }
+.btn { width:100%; border:1px solid var(--line); background:var(--card2); border-radius:14px; padding:14px; font-weight:700; margin-top:8px; }
+.btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn.danger { background:none; border-color:var(--red); color:var(--red); }
+.empty { text-align:center; color:var(--muted); padding: 40px 10px; }
+.toast { position:fixed; left:50%; top: calc(16px + var(--safe-t)); transform:translateX(-50%); background:#22303a; border:1px solid var(--accent); color:#fff; padding:11px 18px; border-radius:12px; z-index:100; font-weight:600; box-shadow:0 8px 24px rgba(0,0,0,.4); max-width:90vw; text-align:center; }
+.toast.err { border-color: var(--red); }
+.sheet-bg { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:50; display:flex; align-items:flex-end; }
+.sheet { background:#161a20; width:100%; border-radius:20px 20px 0 0; padding:18px 16px calc(18px + var(--safe-b)); max-height:85vh; overflow:auto; }
+.sheet h3 { margin:0 0 10px; }
+.hint { color:var(--accent); font-size:12.5px; margin: 4px 2px 0; min-height: 16px; }
+.pill { display:inline-block; padding:1px 8px; border-radius:999px; border:1px solid var(--line); font-size:11.5px; color:var(--muted); margin-left:4px; }
+.bar { height:10px; background:var(--card2); border-radius:999px; overflow:hidden; margin:8px 0 6px; }
+.bar > div { height:100%; border-radius:999px; background:var(--accent); transition: width .4s; }
+.bar.amber > div { background:var(--amber); } .bar.red > div { background:var(--red); }
+.bar.big { height:16px; }
+.lim { padding:12px 2px; border-bottom:1px solid var(--line); } .lim:last-child { border-bottom:none; }
+.lim .top { display:flex; align-items:center; gap:10px; } .lim .top .nm { flex:1; font-weight:700; }
+.lim .top .e { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; font-size:18px; }
+.lim .bot { display:flex; justify-content:space-between; gap:8px; font-size:12.5px; color:var(--muted); } .lim .bot span:last-child { white-space:nowrap; }
+.lim .pct { font-weight:800; font-size:15px; min-width:46px; text-align:right; }
+.amber-t { color: var(--amber); }
+code { background:var(--card2); border-radius:6px; padding:1px 5px; font-size:13px; }
+ol, ul { padding-left: 20px; } li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<header><div class="logo">$</div><h1 id="title">Nuovo movimento</h1><span class="muted small" id="hdr-info"></span></header>
+<main id="main"></main>
+<div class="save" id="savebar"></div>
+<nav class="tabs">
+  <button data-tab="add" class="on"><span class="i">➕</span>Aggiungi</button>
+  <button data-tab="month"><span class="i">📊</span>Mese</button>
+  <button data-tab="send"><span class="i">📤</span>Da inviare<span class="badge" id="badge" hidden></span></button>
+  <button data-tab="more"><span class="i">⚙️</span>Altro</button>
+</nav>
+<script src="defaults.js"></script>
+<script src="i18n-pt.js"></script>
+<script src="i18n.js"></script>
+<script>
+"use strict";
+const VERSION = "1.3";
+const KEY = "lmf_rapido_v1";
+const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const pad = n => String(n).padStart(2, "0");
+const localISO = (d = new Date()) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); }));
+const LABEL = { GASTO: "spesa", GANHO: "entrata", TRANSFERENCIA: "trasferimento" };
+const LANG = localStorage.getItem("lang") || "it";
+const LOCALE = LANG === "pt" ? "pt-BR" : "it-IT";
+function setLang(l) { localStorage.setItem("lang", l); location.reload(); }
+
+// ------------------------------------------------------------ dati locali
+let D = load();
+function load() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
+  d = d || {};
+  d.tx = d.tx || [];                // movimenti (sent: data invio o null)
+  d.config = d.config || window.LMF_DEFAULT_CONFIG;
+  d.device = d.device || "telefono";
+  d.usage = d.usage || {};          // conteggio uso categorie
+  d.memory = d.memory || {};        // descrizione -> {category, subcategory, account}
+  d.last = d.last || { type: "GASTO" };
+  return d;
+}
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(D)); }
+  catch (e) { toast("Memoria del telefono piena: invia i movimenti e svuota lo storico", true); }
+  updateBadge();
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
+// pulizia: i movimenti già inviati da più di 60 giorni vengono rimossi dal telefono
+(function cleanup() {
+  const lim = Date.now() - 60 * 86400000;
+  const n = D.tx.length;
+  D.tx = D.tx.filter(t => !t.sent || new Date(t.sent).getTime() > lim);
+  if (D.tx.length !== n) persist();
+})();
+
+function toast(msg, err) {
+  const t = document.createElement("div"); t.className = "toast" + (err ? " err" : ""); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), err ? 4500 : 2200);
+}
+function parseAmount(s) {
+  s = String(s || "").replace(/[R$\s]/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const v = parseFloat(s); return isFinite(v) ? Math.abs(v) : 0;
+}
+const fmtAmt = v => v ? v.toFixed(2).replace(".", ",") : "";
+const catsOf = kind => D.config.categories.filter(c => c.kind === kind);
+const findCat = (kind, name) => D.config.categories.find(c => c.kind === kind && c.name === name);
+const accounts = () => D.config.accounts.length ? D.config.accounts : [{ name: "Minha Carteira", default: 1 }];
+const defaultAccount = () => (accounts().find(a => a.default) || accounts()[0]).name;
+const pending = () => D.tx.filter(t => !t.sent);
+function updateBadge() { const n = pending().length; $("#badge").hidden = !n; $("#badge").textContent = n; }
+
+// ------------------------------------------------------------ navigazione
+let TAB = "add";
+$$(".tabs button").forEach(b => b.onclick = () => { TAB = b.dataset.tab; EDIT = null; render(); });
+function render() {
+  $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === TAB));
+  window.scrollTo(0, 0);
+  ({ add: viewAdd, month: viewMonth, send: viewSend, more: viewMore })[TAB]();
+  updateBadge();
+}
+
+// ------------------------------------------------------------ AGGIUNGI / MODIFICA
+let F = null, EDIT = null, SHOW_ALL = false;
+function newForm(keepType) {
+  const type = keepType || D.last.type || "GASTO";
+  return { type, amount: "", description: "", category: null, subcategory: null,
+    account: D.last.account && accounts().some(a => a.name === D.last.account) ? D.last.account : defaultAccount(),
+    account_to: null, date: localISO(), installments: 1, tags: "", note: "" };
+}
+function viewAdd() {
+  if (!F) F = newForm();
+  $("#title").textContent = EDIT ? "Modifica movimento" : "Nuovo movimento";
+  $("#hdr-info").textContent = "";
+  const t = F.type;
+  let list = [];
+  if (t !== "TRANSFERENCIA") {
+    list = catsOf(t).slice().sort((a, b) => (D.usage[t + "|" + b.name] || 0) - (D.usage[t + "|" + a.name] || 0) || (a.internal - b.internal));
+  }
+  const visible = SHOW_ALL || list.length <= 12 ? list : list.slice(0, 11);
+  if (F.category && !visible.some(c => c.name === F.category)) { const c = list.find(c => c.name === F.category); if (c) visible.unshift(c); }
+  const cat = F.category ? findCat(t, F.category) : null;
+  const accOpts = sel => accounts().map(a => `<option ${a.name === sel ? "selected" : ""}>${esc(a.name)}</option>`).join("");
+  const today = localISO(), yest = localISO(new Date(Date.now() - 86400000));
+  const descs = Array.from(new Set(Object.keys(D.memory).concat(D.config.descriptions || []))).slice(0, 400);
+  $("#main").innerHTML = `
+    <div class="seg">${["GASTO", "GANHO", "TRANSFERENCIA"].map(x => `<button class="${t === x ? "on " + x : ""}" data-type="${x}">${x === "GASTO" ? "− Spesa" : x === "GANHO" ? "＋ Entrata" : "⇄ Trasf."}</button>`).join("")}</div>
+    <div class="amount ${t}"><span>R$</span><input id="amt" inputmode="decimal" placeholder="0,00" value="${esc(F.amount)}" autocomplete="off"></div>
+    <div class="field"><input type="text" id="desc" placeholder="Descrizione (facoltativa)" list="dl" value="${esc(F.description)}" autocomplete="off"><datalist id="dl">${descs.map(d => `<option value="${esc(d)}">`).join("")}</datalist><div class="hint" id="hint"></div></div>
+    ${t !== "TRANSFERENCIA" ? `<div class="field"><label>Categoria</label><div class="cats">${visible.map(c => `<button data-cat="${esc(c.name)}" class="${c.name === F.category ? "on" : ""}"><span class="e" style="background:${c.color}2e">${esc(c.icon)}</span>${esc(c.name)}</button>`).join("")}
+        ${list.length > 12 ? `<button class="more-cats" id="morecats">${SHOW_ALL ? "▴ meno categorie" : "▾ tutte le categorie (" + list.length + ")"}</button>` : ""}</div></div>
+      ${cat && cat.subs.length > 1 ? `<div class="field"><label>Sottocategoria</label><div class="chips">${cat.subs.map(s => `<button data-sub="${esc(s)}" class="${s === F.subcategory ? "on" : ""}">${esc(s)}</button>`).join("")}</div></div>` : ""}` : ""}
+    <div class="row">
+      <div class="field"><label>${t === "GANHO" ? "Ricevuto su" : t === "TRANSFERENCIA" ? "Dal conto" : "Pagato con"}</label><select id="acc">${accOpts(F.account)}</select></div>
+      ${t === "TRANSFERENCIA" ? `<div class="field"><label>Al conto</label><select id="acc2"><option value="">—</option>${accOpts(F.account_to)}</select></div>` : ""}
+    </div>
+    <div class="field"><label>Data</label><div class="chips">
+      <button data-date="${today}" class="${F.date === today ? "on" : ""}">Oggi</button><button data-date="${yest}" class="${F.date === yest ? "on" : ""}">Ieri</button>
+      <input type="date" id="date" value="${F.date}" style="flex:1;min-width:150px;padding:8px 10px;border-radius:999px"></div></div>
+    <details ${F.tags || F.note || F.installments > 1 ? "open" : ""}><summary>＋ Altre opzioni (rate, tag, nota)</summary>
+      ${t === "GASTO" && !EDIT ? `<div class="field"><label>Pagamento a rate</label><select id="inst">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map(n => `<option value="${n}" ${+F.installments === n ? "selected" : ""}>${n === 1 ? "Unica soluzione" : n + " rate mensili"}</option>`).join("")}</select></div>` : ""}
+      <div class="field"><label>Tag (separati da virgola)</label><input type="text" id="tags" value="${esc(F.tags)}" placeholder="es. vacanze"></div>
+      <div class="field"><label>Nota</label><input type="text" id="note" value="${esc(F.note)}"></div>
+    </details>
+    ${EDIT ? `<button class="btn danger" id="del">🗑 Elimina movimento</button><button class="btn" id="cancel">Annulla modifica</button>` : ""}`;
+  drawSave();
+  // eventi
+  $$("[data-type]").forEach(b => b.onclick = () => { readForm(); F.type = b.dataset.type; F.category = F.subcategory = null; D.last.type = F.type; persist(); viewAdd(); });
+  $$("[data-cat]").forEach(b => b.onclick = () => { readForm(); F.category = b.dataset.cat; F.subcategory = findCat(F.type, F.category).subs[0]; viewAdd(); drawSave(); });
+  $$("[data-sub]").forEach(b => b.onclick = () => { F.subcategory = b.dataset.sub; $$("[data-sub]").forEach(x => x.classList.toggle("on", x === b)); });
+  $$("[data-date]").forEach(b => b.onclick = () => { readForm(); F.date = b.dataset.date; viewAdd(); });
+  if ($("#morecats")) $("#morecats").onclick = () => { readForm(); SHOW_ALL = !SHOW_ALL; viewAdd(); };
+  $("#amt").oninput = () => { F.amount = $("#amt").value; drawSave(); };
+  $("#date").onchange = () => { F.date = $("#date").value || localISO(); viewAdd(); };
+  $("#acc").onchange = () => F.account = $("#acc").value;
+  if ($("#inst")) $("#inst").onchange = () => { F.installments = +$("#inst").value; drawSave(); };
+  if ($("#acc2")) $("#acc2").onchange = () => { F.account_to = $("#acc2").value || null; drawSave(); };
+  $("#desc").onchange = () => {
+    F.description = $("#desc").value.trim();
+    const m = D.memory[F.description.toLowerCase()];
+    if (m && m.type === F.type && !F.category && findCat(F.type, m.category)) {
+      readForm(); F.category = m.category; F.subcategory = m.subcategory; if (m.account) F.account = m.account; viewAdd();
+      $("#hint").textContent = "✓ categoria come l'ultima volta";
+    }
+  };
+  if ($("#del")) $("#del").onclick = () => { if (!confirm("Eliminare questo movimento?")) return; D.tx = D.tx.filter(x => x.uuid !== EDIT); persist(); EDIT = null; F = null; TAB = "send"; render(); toast("Eliminato"); };
+  if ($("#cancel")) $("#cancel").onclick = () => { EDIT = null; F = null; TAB = "send"; render(); };
+  if (!EDIT && !F.amount) setTimeout(() => $("#amt") && $("#amt").focus(), 50);
+}
+function readForm() {
+  if (!$("#amt")) return;
+  F.amount = $("#amt").value; F.description = $("#desc").value.trim(); F.account = $("#acc").value;
+  if ($("#acc2")) F.account_to = $("#acc2").value || null;
+  F.date = $("#date").value || F.date;
+  if ($("#inst")) F.installments = +$("#inst").value;
+  F.tags = $("#tags").value; F.note = $("#note").value;
+}
+function validForm() {
+  if (!(parseAmount(F.amount) > 0)) return "Inserisci l'importo";
+  if (F.type === "TRANSFERENCIA") { if (!F.account_to) return "Scegli il conto di destinazione"; if (F.account_to === F.account) return "I conti devono essere diversi"; }
+  else if (!F.category) return "Scegli una categoria";
+  return null;
+}
+function drawSave() {
+  const v = parseAmount(F.amount), err = validForm();
+  $("#savebar").innerHTML = TAB === "add" ? `<button class="${F.type}" id="save">${err ? err : (EDIT ? "Salva modifiche" : "Salva " + LABEL[F.type]) + " " + BRL.format(v)}${!err && F.installments > 1 && F.type === "GASTO" && !EDIT ? " in " + F.installments + " rate" : ""}</button>` : "";
+  if ($("#save")) { $("#save").disabled = !!err; $("#save").onclick = save; }
+}
+function save() {
+  readForm();
+  const err = validForm(); if (err) { toast(err, true); return; }
+  const rec = {
+    uuid: EDIT || uuid(), type: F.type, date: F.date, description: F.description, amount: Math.round(parseAmount(F.amount) * 100) / 100,
+    category: F.type === "TRANSFERENCIA" ? null : F.category, subcategory: F.type === "TRANSFERENCIA" ? null : F.subcategory,
+    account: F.account, account_to: F.type === "TRANSFERENCIA" ? F.account_to : null,
+    installments: F.type === "GASTO" ? (+F.installments || 1) : 1,
+    tags: F.tags.split(",").map(s => s.trim().replace(/^#/, "")).filter(Boolean), note: F.note.trim(),
+    created_at: new Date().toISOString(), sent: null,
+  };
+  if (EDIT) { const i = D.tx.findIndex(x => x.uuid === EDIT); rec.created_at = D.tx[i].created_at; rec.installments = D.tx[i].installments; D.tx[i] = rec; }
+  else D.tx.push(rec);
+  if (rec.category) D.usage[rec.type + "|" + rec.category] = (D.usage[rec.type + "|" + rec.category] || 0) + 1;
+  if (rec.description && rec.category) D.memory[rec.description.toLowerCase()] = { type: rec.type, category: rec.category, subcategory: rec.subcategory, account: rec.account };
+  D.last = { type: rec.type, account: rec.type === "TRANSFERENCIA" ? D.last.account : rec.account };
+  persist();
+  if (navigator.vibrate) navigator.vibrate(30);
+  scheduleUpload(30000);
+  toast(EDIT ? "Modifiche salvate ✓" : "Salvato ✓  " + BRL.format(rec.amount));
+  const wasEdit = !!EDIT;
+  EDIT = null; F = newForm(rec.type); SHOW_ALL = false;
+  if (wasEdit) { TAB = "send"; render(); } else viewAdd();
+}
+
+// ------------------------------------------------------------ RIEPILOGO DEL MESE (dal computer, cifrato)
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const cat2 = (...arrs) => { const n = arrs.reduce((a, x) => a + x.length, 0), o = new Uint8Array(n); let i = 0; arrs.forEach(x => { o.set(x, i); i += x.length; }); return o; };
+async function decryptSummary(env, password) {
+  if (!env || env.format !== "lemiefinanze-enc") throw new Error("formato");
+  const enc = new TextEncoder(), salt = b64(env.salt), nonce = b64(env.nonce), ct = b64(env.ct), tag = b64(env.tag);
+  const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: env.iter }, base, 512));
+  const ek = await crypto.subtle.importKey("raw", bits.slice(0, 32), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mk = await crypto.subtle.importKey("raw", bits.slice(32), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  if (!await crypto.subtle.verify("HMAC", mk, tag, cat2(salt, nonce, ct))) throw new Error("password");
+  const out = new Uint8Array(ct.length);
+  for (let ctr = 0, off = 0; off < ct.length; ctr++, off += 32) {
+    const c = new Uint8Array([ctr >>> 24 & 255, ctr >>> 16 & 255, ctr >>> 8 & 255, ctr & 255]);
+    const ks = new Uint8Array(await crypto.subtle.sign("HMAC", ek, cat2(nonce, c)));
+    for (let j = 0; j < 32 && off + j < ct.length; j++) out[off + j] = ct[off + j] ^ ks[j];
+  }
+  return JSON.parse(new TextDecoder().decode(out));
+}
+const toB64 = u => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+async function encryptPayload(obj, password) {
+  const enc = new TextEncoder(), plain = enc.encode(JSON.stringify(obj));
+  const salt = crypto.getRandomValues(new Uint8Array(16)), nonce = crypto.getRandomValues(new Uint8Array(16)), iter = 150000;
+  const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, base, 512));
+  const ek = await crypto.subtle.importKey("raw", bits.slice(0, 32), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mk = await crypto.subtle.importKey("raw", bits.slice(32), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const ct = new Uint8Array(plain.length);
+  for (let ctr = 0, off = 0; off < plain.length; ctr++, off += 32) {
+    const c = new Uint8Array([ctr >>> 24 & 255, ctr >>> 16 & 255, ctr >>> 8 & 255, ctr & 255]);
+    const ks = new Uint8Array(await crypto.subtle.sign("HMAC", ek, cat2(nonce, c)));
+    for (let j = 0; j < 32 && off + j < plain.length; j++) ct[off + j] = plain[off + j] ^ ks[j];
+  }
+  const tag = new Uint8Array(await crypto.subtle.sign("HMAC", mk, cat2(salt, nonce, ct)));
+  return { format: "lemiefinanze-enc", v: 1, kdf: "pbkdf2-sha256", iter, salt: toB64(salt), nonce: toB64(nonce), ct: toB64(ct), tag: toB64(tag) };
+}
+const autoSync = () => !!(syncCode() && D.syncPassword && D.syncToken);
+let UP_BUSY = false, UP_TIMER = null;
+function scheduleUpload(ms) { clearTimeout(UP_TIMER); UP_TIMER = setTimeout(() => uploadPending(false), ms); }
+async function uploadPending(manual, onHide) {
+  if (!autoSync() || UP_BUSY) return;
+  const list = pending();
+  if (!list.length) { if (manual) toast("Niente da inviare"); return; }
+  UP_BUSY = true;
+  try {
+    const payload = { format: "lemiefinanze-mobile", version: 1, app_version: VERSION, device: D.device, exported_at: new Date().toISOString(),
+      transactions: list.map(t => ({ uuid: t.uuid, type: t.type, date: t.date, description: t.description, amount: t.amount, category: t.category, subcategory: t.subcategory,
+        account: t.account, account_to: t.account_to, installments: t.installments, tags: t.tags, note: t.note, created_at: t.created_at })) };
+    const env = await encryptPayload(payload, D.syncPassword);
+    const name = "in-" + new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14) + "-" + Math.random().toString(36).slice(2, 8) + ".json";
+    const r = await fetch(SYNC_API + encodeURIComponent(syncCode()), { method: "PATCH", keepalive: !!onHide,
+      headers: { Authorization: "Bearer " + D.syncToken, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({ files: { [name]: { content: JSON.stringify(env) } } }) });
+    if (r.status === 401) throw new Error("token GitHub non valido o scaduto");
+    if (r.status === 403) throw new Error("token senza il permesso 'gist'");
+    if (r.status === 404) throw new Error("codice del riepilogo non trovato");
+    if (!r.ok) throw new Error("errore " + r.status);
+    const ts = new Date().toISOString(), ids = new Set(list.map(t => t.uuid));
+    D.tx.forEach(t => { if (ids.has(t.uuid)) { t.sent = ts; t.via = "auto"; } });
+    D.upError = null; D.lastUpload = ts; persist();
+    if (manual) toast(list.length === 1 ? "1 movimento inviato al computer ✓" : list.length + " movimenti inviati al computer ✓");
+  } catch (e) {
+    D.upError = e.message === "Failed to fetch" ? "nessuna connessione" : e.message; persist();
+    if (manual) toast("Invio non riuscito: " + D.upError, true);
+  } finally {
+    UP_BUSY = false;
+    if (TAB === "send" || TAB === "more") render();
+  }
+}
+const SYNC_API = "https://api.github.com/gists/";
+let SYNC_BUSY = false, LAST_TRY = 0;
+function syncCode() { return (D.syncCode || (D.config && D.config.summary_gist) || "").trim(); }
+async function fetchSummary(manual) {
+  const code = syncCode();
+  if (!code || !D.syncPassword || SYNC_BUSY) return;
+  if (!manual && Date.now() - LAST_TRY < 90000) return;  // al massimo una volta ogni 90 secondi
+  LAST_TRY = Date.now(); SYNC_BUSY = true;
+  try {
+    const hd = { Accept: "application/vnd.github+json" }; if (D.syncToken) hd.Authorization = "Bearer " + D.syncToken;
+    const r = await fetch(SYNC_API + encodeURIComponent(code), { cache: "no-store", headers: hd });
+    if (r.status === 404) throw new Error("codice del riepilogo non trovato");
+    if (r.status === 403) throw new Error("troppe richieste, riprova tra un po'");
+    if (!r.ok) throw new Error("errore " + r.status);
+    const g = await r.json();
+    const f = g.files && g.files["lmf-riepilogo.json"];
+    if (!f) throw new Error("riepilogo non presente");
+    let content = f.content;
+    if (f.truncated) content = await (await fetch(f.raw_url, { cache: "no-store" })).text();
+    let sum;
+    try { sum = await decryptSummary(JSON.parse(content), D.syncPassword); }
+    catch (e) { throw new Error(e.message === "password" ? "password errata" : "riepilogo non leggibile"); }
+    D.summary = sum; D.summaryAt = new Date().toISOString(); D.syncError = null;
+    D.limits = {}; sum.categories.forEach(c => D.limits[c.name] = { limit: c.limit, icon: c.icon, color: c.color });
+    persist();
+    if (manual) toast("Riepilogo aggiornato ✓");
+  } catch (e) {
+    D.syncError = e.message === "Failed to fetch" ? "nessuna connessione" : e.message; persist();
+    if (manual) toast("Aggiornamento non riuscito: " + D.syncError, true);
+  } finally {
+    SYNC_BUSY = false;
+    if (TAB === "month") viewMonth();
+  }
+}
+function addMonthsISO(iso, k) {
+  const [y, m, d] = iso.split("-").map(Number); const t = new Date(y, m - 1 + k, 1);
+  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  return t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(Math.min(d, last));
+}
+function monthData() {
+  const month = localISO().slice(0, 7);
+  const sum = D.summary && D.summary.month === month ? D.summary : null;  // a inizio mese si riparte da zero
+  const imported = new Set(sum ? sum.imported : []);
+  const rows = {};
+  const meta = n => { const c = findCat("GASTO", n) || {}; const l = (D.limits || {})[n] || {}; return { icon: c.icon || l.icon || "•", color: c.color || l.color || "#888", limit: l.limit || null, internal: c.internal }; };
+  const row = n => rows[n] = rows[n] || Object.assign({ name: n, base: 0, extra: 0 }, meta(n));
+  if (sum) sum.categories.forEach(c => { const r = row(c.name); r.base = c.spent; r.limit = c.limit; });
+  Object.keys(D.limits || {}).forEach(n => { if (D.limits[n].limit) row(n); });
+  let extraN = 0;
+  D.tx.forEach(t => {
+    if (t.type !== "GASTO" || !t.category || imported.has(t.uuid)) return;
+    if (meta(t.category).internal) return;
+    const n = t.installments || 1, cents = Math.round(t.amount * 100), base = Math.floor(cents / n);
+    for (let k = 0; k < n; k++) {
+      if (addMonthsISO(t.date, k).slice(0, 7) !== month) continue;
+      row(t.category).extra += (k === n - 1 ? cents - base * (n - 1) : base) / 100; extraN++;
+    }
+  });
+  const list = Object.values(rows).map(r => Object.assign(r, { spent: Math.round((r.base + r.extra) * 100) / 100 }));
+  return { month, sum, list, extraN };
+}
+function viewMonth() {
+  $("#title").textContent = "Mese in corso"; $("#savebar").innerHTML = "";
+  const { month, sum, list, extraN } = monthData();
+  const now = new Date(), lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), daysLeft = lastDay - now.getDate() + 1;
+  $("#hdr-info").innerHTML = syncCode() && D.syncPassword ? `<button class="btn" id="refresh" style="width:auto;margin:0;padding:6px 12px">${SYNC_BUSY ? "…" : "↻"}</button>` : "";
+  const withLim = list.filter(r => r.limit).sort((a, b) => b.spent / b.limit - a.spent / a.limit);
+  const noLim = list.filter(r => !r.limit && r.spent > 0).sort((a, b) => b.spent - a.spent);
+  const totS = withLim.reduce((a, r) => a + r.spent, 0) + noLim.reduce((a, r) => a + r.spent, 0);
+  const totL = withLim.reduce((a, r) => a + r.limit, 0);
+  const cls = p => p >= 1 ? "red" : p >= 0.8 ? "amber" : "";
+  const monthName = now.toLocaleDateString(LOCALE, { month: "long", year: "numeric" });
+  const extraTot = list.reduce((a, r) => a + r.extra, 0);
+  let src;
+  if (!syncCode() || !D.syncPassword) src = `<p class="small muted">Per vedere anche le spese registrate sul computer, configura il riepilogo in <b>Altro</b>.</p><button class="btn primary" id="gosetup">⚙️ Configura</button>`;
+  else if (sum) src = `<p class="small muted" style="margin:6px 0 0">Dati del computer del ${new Date(sum.generated_at).toLocaleString(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}${extraN ? ` · + ${BRL.format(extraTot)} da ${extraN} spese del telefono non ancora importate` : ""}${D.syncError ? ` · <span class="amber-t">⚠ ${esc(D.syncError)}</span>` : ""}</p>`;
+  else src = `<p class="small muted" style="margin:6px 0 0">${D.syncError ? `<span class="amber-t">⚠ ${esc(D.syncError)}</span> · ` : ""}Nessun riepilogo del computer per questo mese: per ora conto solo le spese del telefono.</p>`;
+  const pt = totL ? totS / totL : 0;
+  $("#main").innerHTML = `
+    <div class="card"><div class="row" style="align-items:baseline"><h2 style="margin:0;text-transform:capitalize">${esc(monthName)}</h2><span class="small muted" style="text-align:right">restano ${daysLeft} giorni</span></div>
+      <div style="font-size:30px;font-weight:800;margin-top:8px">${BRL.format(totS)}</div>
+      ${totL ? `<div class="small muted">speso su ${BRL.format(totL)} di limiti totali · ${Math.round(pt * 100)}%</div><div class="bar big ${cls(pt)}"><div style="width:${Math.min(100, pt * 100)}%"></div></div>` : `<div class="small muted">speso questo mese</div>`}
+      ${src}</div>
+    ${withLim.length ? `<div class="card">${withLim.map(r => { const p = r.spent / r.limit, rest = r.limit - r.spent; return `<div class="lim">
+      <div class="top"><span class="e" style="background:${r.color}2e">${esc(r.icon)}</span><span class="nm">${esc(r.name)}${r.extra ? ` <span class="pill" title="dal telefono">📱 +${BRL.format(r.extra)}</span>` : ""}</span><span class="pct ${p >= 1 ? "neg" : p >= .8 ? "amber-t" : "pos"}">${Math.round(p * 100)}%</span></div>
+      <div class="bar ${cls(p)}"><div style="width:${Math.min(100, p * 100)}%"></div></div>
+      <div class="bot"><span>${BRL.format(r.spent)} di ${BRL.format(r.limit)}</span><span class="${rest < 0 ? "neg" : ""}">${rest >= 0 ? "restano " + BRL.format(rest) : "superato di " + BRL.format(-rest)}</span></div></div>`; }).join("")}</div>`
+      : `<div class="card empty">Nessun limite di spesa ricevuto dal computer.</div>`}
+    ${noLim.length ? `<div class="card"><h2>Senza limite</h2>${noLim.map(r => `<div class="lim"><div class="top"><span class="e" style="background:${r.color}2e">${esc(r.icon)}</span><span class="nm">${esc(r.name)}</span><b>${BRL.format(r.spent)}</b></div></div>`).join("")}</div>` : ""}`;
+  if ($("#refresh")) $("#refresh").onclick = () => { fetchSummary(true); viewMonth(); };
+  if ($("#gosetup")) $("#gosetup").onclick = () => { TAB = "more"; render(); };
+}
+
+// ------------------------------------------------------------ DA INVIARE
+function viewSend() {
+  $("#title").textContent = "Da inviare";
+  $("#savebar").innerHTML = "";
+  const list = pending().slice().sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
+  const exp = list.filter(t => t.type === "GASTO").reduce((s, t) => s + t.amount, 0);
+  const inc = list.filter(t => t.type === "GANHO").reduce((s, t) => s + t.amount, 0);
+  const sent = D.tx.filter(t => t.sent).sort((a, b) => b.sent.localeCompare(a.sent));
+  $("#hdr-info").textContent = list.length ? (list.length === 1 ? "1 movimento" : list.length + " movimenti") : "";
+  const days = {};
+  list.forEach(t => (days[t.date] = days[t.date] || []).push(t));
+  const auto = autoSync();
+  const autoCard = auto ? `<div class="card"><h2>🔄 Invio automatico attivo</h2>
+      <p class="small muted" style="margin:0">Le spese partono da sole circa 30 secondi dopo il salvataggio (fino ad allora puoi ancora correggerle) e quando esci dall'app. Il computer le importa entro pochi minuti.</p>
+      ${D.upError ? `<p class="small amber-t">⚠ ${esc(D.upError)}</p>` : D.lastUpload ? `<p class="small muted">Ultimo invio: ${new Date(D.lastUpload).toLocaleString(LOCALE)}</p>` : ""}
+      ${list.length ? `<button class="btn primary" id="upnow">🔄 Invia ora (${list.length})</button>` : ""}</div>` : "";
+  $("#main").innerHTML = (list.length ? `
+    ${autoCard}
+    <div class="card"><div class="row"><div><div class="muted small">Spese</div><b class="neg">${BRL.format(exp)}</b></div><div><div class="muted small">Entrate</div><b class="pos">${BRL.format(inc)}</b></div></div>
+      ${auto ? "" : `<button class="btn primary" id="share">📤 Invia ${list.length} moviment${list.length === 1 ? "o" : "i"} al computer</button>
+      <p class="small muted" style="margin:8px 2px 0">Si apre il menu “Condividi”: scegli <b>OneDrive</b> (cartella di importazione) oppure WhatsApp / e-mail.</p>
+      <p class="small muted">Suggerimento: attiva l'invio automatico in <b>Altro</b>.</p>`}</div>
+    <div class="card">${Object.keys(days).map(d => `<div class="day">${dayName(d)}</div>` + days[d].map(t => txRow(t, auto)).join("")).join("")}</div>`
+    : `${autoCard}<div class="empty">✅ Nessun movimento da inviare.<br><br><span class="small">Quelli inviati restano sul telefono per 60 giorni.</span></div>`);
+  if (sent.length) $("#main").insertAdjacentHTML("beforeend", `<details><summary>Già inviati (${sent.length})</summary>
+      ${sent.slice(0, 80).map(txRow).join("")}
+      <button class="btn" id="resend">↻ Invia di nuovo come file quelli degli ultimi 7 giorni</button>
+      <p class="small muted">Utile se un file si è perso: il computer ignora automaticamente i movimenti già importati.</p></details>`);
+  if ($("#share")) $("#share").onclick = () => exportAndShare(list);
+  if ($("#upnow")) $("#upnow").onclick = () => uploadPending(true);
+  if ($("#resend")) $("#resend").onclick = () => { const lim = new Date(Date.now() - 7 * 86400000).toISOString(); exportAndShare(sent.filter(t => t.sent > lim), true); };
+  $$(".tx[data-u]").forEach(el => el.onclick = () => {
+    const t = D.tx.find(x => x.uuid === el.dataset.u);
+    if (t.sent) { toast("Già inviato: modificalo sul computer"); return; }
+    EDIT = t.uuid; F = Object.assign(newForm(t.type), { type: t.type, amount: fmtAmt(t.amount), description: t.description, category: t.category, subcategory: t.subcategory, account: t.account, account_to: t.account_to, date: t.date, installments: t.installments, tags: (t.tags || []).join(", "), note: t.note });
+    TAB = "add"; render();
+  });
+}
+function dayName(iso) {
+  const d = new Date(iso + "T12:00:00"), t = localISO(), y = localISO(new Date(Date.now() - 86400000));
+  const s = d.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" });
+  return iso === t ? "Oggi · " + s : iso === y ? "Ieri · " + s : s;
+}
+function txRow(t, auto) {
+  const c = t.category ? findCat(t.type, t.category) : null;
+  const icon = t.type === "TRANSFERENCIA" ? "⇄" : c ? c.icon : "•", color = t.type === "TRANSFERENCIA" ? "#4f9dff" : c ? c.color : "#888";
+  const meta = t.type === "TRANSFERENCIA" ? `${esc(t.account)} → ${esc(t.account_to)}` : `${esc(t.subcategory || t.category)} · ${esc(t.account)}`;
+  const sign = t.type === "GANHO" ? "+" : t.type === "GASTO" ? "−" : "";
+  return `<div class="tx" data-u="${t.uuid}"><div class="e" style="background:${color}2e">${esc(icon)}</div><div class="info"><div class="d">${esc(t.description || t.subcategory || t.category || "Trasferimento")}${t.installments > 1 ? `<span class="pill">${t.installments} rate</span>` : ""}</div><div class="m">${!t.sent && auto ? "⏳ " : ""}${meta}${t.sent ? " · " + t.date.split("-").reverse().join("/") + (t.via === "auto" ? " · ✓" : "") : ""}</div></div><div class="a ${t.type === "GANHO" ? "pos" : ""}">${sign}${BRL.format(t.amount)}</div></div>`;
+}
+async function exportAndShare(list, isResend) {
+  if (!list.length) { toast("Niente da inviare"); return; }
+  const now = new Date();
+  const stamp = localISO(now).replace(/-/g, "") + "_" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+  const base = `lmf_${stamp}_${D.device.replace(/[^\w-]+/g, "") || "tel"}`;
+  const payload = { format: "lemiefinanze-mobile", version: 1, app_version: VERSION, device: D.device, exported_at: now.toISOString(),
+    transactions: list.map(t => ({ uuid: t.uuid, type: t.type, date: t.date, description: t.description, amount: t.amount, category: t.category, subcategory: t.subcategory,
+      account: t.account, account_to: t.account_to, installments: t.installments, tags: t.tags, note: t.note, created_at: t.created_at })) };
+  const json = JSON.stringify(payload, null, 1);
+  // alcuni telefoni non condividono file .json: si prova anche come testo
+  const candidates = [new File([json], base + ".json", { type: "application/json" }), new File([json], base + ".json", { type: "text/plain" }), new File([json], base + ".txt", { type: "text/plain" })];
+  let shared = false;
+  if (navigator.canShare) {
+    const f = candidates.find(c => { try { return navigator.canShare({ files: [c] }); } catch (e) { return false; } });
+    if (f) {
+      try { await navigator.share({ files: [f], title: "Le Mie Finanze", text: list.length + " movimenti" }); shared = true; }
+      catch (e) { if (e.name === "AbortError") { toast("Invio annullato: i movimenti restano da inviare"); return; } }
+    }
+  }
+  if (!shared) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(candidates[0]); a.download = base + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    if (!confirm("Il file è stato scaricato nella cartella Download.\nSpostalo nella cartella OneDrive di importazione.\n\nSegnare i movimenti come inviati?")) return;
+  }
+  if (!isResend) {
+    const ts = new Date().toISOString();
+    list.forEach(t => { const x = D.tx.find(y => y.uuid === t.uuid); if (x) x.sent = ts; });
+    persist();
+  }
+  toast("Inviati ✓"); render();
+}
+
+// ------------------------------------------------------------ ALTRO
+function viewMore() {
+  $("#title").textContent = "Altro"; $("#hdr-info").textContent = "v" + VERSION;
+  $("#savebar").innerHTML = "";
+  const cfg = D.config;
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  $("#main").innerHTML = `
+    <div class="card"><h2>⚙️ Categorie e conti</h2>
+      <p class="small muted">Configurazione attuale: <b>${cfg.generated_at === "predefinita" ? "predefinita" : "dal computer del " + new Date(cfg.generated_at).toLocaleString(LOCALE)}</b><br>
+      ${cfg.categories.length} categorie · conti: ${accounts().map(a => esc(a.name)).join(", ")}</p>
+      <label class="btn primary" style="display:block;text-align:center">📥 Importa configurazione dal computer<input type="file" id="cfgfile" accept=".json,application/json,text/plain" hidden></label>
+      <p class="small muted">Sul telefono apri il file <code>_configurazione_app.json</code> dalla cartella OneDrive di importazione (il programma lo aggiorna a ogni avvio). Rifallo quando aggiungi categorie o conti sul computer.</p></div>
+    <div class="card"><h2>🔄 Sincronizzazione con il computer</h2>
+      <p class="small muted">Il computer pubblica i totali del mese cifrati e l'app li scarica a ogni apertura. Con il token, l'app invia anche le spese al computer in automatico, cifrate.</p>
+      <div class="field"><label>Codice del riepilogo${cfg.summary_gist ? " (letto dalla configurazione)" : ""}</label><input type="text" id="scode" value="${esc(syncCode())}" placeholder="copialo da Impostazioni sul computer" autocomplete="off" autocapitalize="off"></div>
+      <div class="field"><label>Password di cifratura</label><input type="password" id="spwd" placeholder="${D.syncPassword ? "•••••••• (salvata)" : "la stessa scelta sul computer"}" autocomplete="off"></div>
+      <div class="field"><label>Token GitHub (per inviare le spese in automatico)</label><input type="password" id="stok" placeholder="${D.syncToken ? "•••••••• (salvato)" : "lo stesso ghp_… usato sul computer"}" autocomplete="off"></div>
+      <button class="btn primary" id="ssave">Salva e scarica</button>
+      ${D.syncToken ? `<p class="small pos">✓ Invio automatico delle spese attivo</p><button class="btn" id="stokdel" style="margin-top:0">Rimuovi il token da questo telefono</button>` : ""}
+      ${D.summaryAt ? `<p class="small muted">Ultimo aggiornamento: ${new Date(D.summaryAt).toLocaleString(LOCALE)}${D.syncError ? ` · <span class="amber-t">⚠ ${esc(D.syncError)}</span>` : ""}</p>` : D.syncError ? `<p class="small amber-t">⚠ ${esc(D.syncError)}</p>` : ""}
+    </div>
+    <div class="card"><h2>📱 Questo telefono</h2>
+      <div class="field"><label>Nome (compare nel nome dei file inviati)</label><input type="text" id="dev" value="${esc(D.device)}"></div>
+      ${standalone ? '<p class="small pos">✓ App installata nella schermata Home</p>' : `<p class="small muted"><b>Installa l'app:</b> su iPhone tocca Condividi ⬆ → “Aggiungi alla schermata Home”. Su Android menu ⋮ → “Installa app” / “Aggiungi a schermata Home”.</p>`}
+    </div>
+    <div class="card"><h2>🌐 Lingua / Idioma</h2><div class="seg"><button class="${LANG === "it" ? "on GANHO" : ""}" onclick="setLang('it')">🇮🇹 Italiano</button><button class="${LANG === "pt" ? "on GANHO" : ""}" onclick="setLang('pt')">🇧🇷 Português</button></div></div>
+    <div class="card"><h2>🧰 Dati</h2>
+      <p class="small muted">${D.tx.length} movimenti salvati sul telefono (${pending().length} da inviare). I dati restano solo su questo telefono finché non li invii.</p>
+      <button class="btn" id="exportall">📤 Invia di nuovo tutti i movimenti salvati</button>
+      <button class="btn danger" id="wipe">Cancella i movimenti già inviati</button></div>`;
+  if ($("#stokdel")) $("#stokdel").onclick = () => { if (!confirm("Rimuovere il token? L'invio tornerà manuale.")) return; D.syncToken = null; persist(); viewMore(); };
+  $("#ssave").onclick = async () => {
+    const c = $("#scode").value.trim(), p = $("#spwd").value;
+    if (!c) { toast("Inserisci il codice del riepilogo", true); return; }
+    D.syncCode = c; if (p) D.syncPassword = p;
+    const tk = $("#stok").value.trim(); if (tk) D.syncToken = tk;
+    if (!D.syncPassword) { toast("Inserisci la password", true); return; }
+    persist(); await fetchSummary(true); if (D.syncToken && !D.syncError) await uploadPending(false); TAB = D.syncError ? "more" : "month"; render();
+  };
+  $("#dev").onchange = e => { D.device = e.target.value.trim() || "telefono"; persist(); toast("Salvato"); };
+  $("#cfgfile").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const c = JSON.parse(await f.text());
+      if (c.format !== "lemiefinanze-config" || !Array.isArray(c.categories)) throw new Error("formato");
+      D.config = c; persist(); toast("Configurazione importata ✓"); F = null; viewMore();
+    } catch (err) { toast("Questo non è un file di configurazione valido", true); }
+  };
+  $("#exportall").onclick = () => exportAndShare(D.tx.slice(), true);
+  $("#wipe").onclick = () => { if (!confirm("Cancellare dal telefono i movimenti già inviati?")) return; D.tx = pending(); persist(); toast("Fatto"); viewMore(); };
+}
+
+// ------------------------------------------------------------ avvio
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => { });
+render();
+fetchSummary(false);
+uploadPending(false);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { fetchSummary(false); uploadPending(false); }
+  else uploadPending(false, true);  // all'uscita dall'app si invia subito
+});
+window.addEventListener("online", () => uploadPending(false));
+</script>
+</body>
+</html>
