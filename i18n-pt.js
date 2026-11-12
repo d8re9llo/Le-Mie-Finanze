@@ -39,6 +39,10 @@ window.I18N_PT = {
   "token GitHub non valido o scaduto": "token do GitHub inválido ou expirado", "token senza il permesso 'gist'": "token sem a permissão 'gist'",
   "· Nessun riepilogo del computer per questo mese: per ora conto solo le spese del telefono.": "· Nenhum resumo do computador para este mês: por enquanto conto só os gastos do celular.",
   "1 movimento": "1 lançamento",
+  "Estratto": "Extrato", "＋ Entrate": "＋ Ganhos", "− Uscite": "− Gastos", "Uscite": "Saídas", "Risultato": "Resultado", "previsto": "previsto", "📱 non ancora sul computer": "📱 ainda não no computador",
+  "Nessun movimento in questo mese.": "Nenhum lançamento neste mês.",
+  "In attesa dei dati dal computer: per ora vedi solo le voci del telefono.": "Aguardando os dados do computador: por enquanto você vê só os lançamentos do celular.",
+  "Per vedere anche i movimenti registrati sul computer, configura la sincronizzazione in": "Para ver também os lançamentos registrados no computador, configure a sincronização em",
   "Mese": "Mês", "Mese in corso": "Mês atual", "Senza limite": "Sem limite", "Nessun limite di spesa ricevuto dal computer.": "Nenhum limite de gasto recebido do computador.",
   "Per vedere anche le spese registrate sul computer, configura il riepilogo in": "Para ver também os gastos registrados no computador, configure o resumo em",
   "⚙️ Configura": "⚙️ Configurar", "speso questo mese": "gasto neste mês", "dal telefono": "do celular",
@@ -52,6 +56,8 @@ window.I18N_PT = {
   "Nessun riepilogo del computer per questo mese: per ora conto solo le spese del telefono.": "Nenhum resumo do computador para este mês: por enquanto conto só os gastos do celular.",
 };
 window.I18N_PT_PATTERNS = [
+  ["(\\d+) movimenti · (R\\$.+)", "$1 lançamentos · $2"],
+  ["saldo (.+)", "saldo $1"],
   ["🔄 Invia ora \\((\\d+)\\)", "🔄 Enviar agora ($1)"],
   ["(\\d+) movimenti inviati al computer ✓", "$1 lançamentos enviados ao computador ✓"],
   ["Ultimo invio: (.+)", "Último envio: $1"],

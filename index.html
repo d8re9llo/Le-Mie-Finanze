@@ -86,6 +86,12 @@ details[open] summary { border-bottom:1px solid var(--line); margin-bottom:12px;
 .lim .bot { display:flex; justify-content:space-between; gap:8px; font-size:12.5px; color:var(--muted); } .lim .bot span:last-child { white-space:nowrap; }
 .lim .pct { font-weight:800; font-size:15px; min-width:46px; text-align:right; }
 .amber-t { color: var(--amber); }
+.stm-day { position: sticky; top: calc(50px + var(--safe-t)); z-index: 5; background: var(--bg); display:flex; justify-content:space-between; align-items:baseline;
+  padding: 14px 4px 6px; font-size:13px; font-weight:700; color:var(--muted); border-bottom:1px solid var(--line); text-transform: capitalize; }
+.stm-day .bal { font-weight:600; font-size:12px; text-transform:none; }
+.stm-list { background:var(--card); border:1px solid var(--line); border-radius:16px; padding: 0 12px; margin: 8px 0 4px; }
+.stm-list .tx.fut { opacity:.6; }
+.tabs button { font-size:11px; }
 code { background:var(--card2); border-radius:6px; padding:1px 5px; font-size:13px; }
 ol, ul { padding-left: 20px; } li { margin-bottom: 6px; }
 </style>
@@ -97,6 +103,7 @@ ol, ul { padding-left: 20px; } li { margin-bottom: 6px; }
 <nav class="tabs">
   <button data-tab="add" class="on"><span class="i">➕</span>Aggiungi</button>
   <button data-tab="month"><span class="i">📊</span>Mese</button>
+  <button data-tab="stmt"><span class="i">📄</span>Estratto</button>
   <button data-tab="send"><span class="i">📤</span>Da inviare<span class="badge" id="badge" hidden></span></button>
   <button data-tab="more"><span class="i">⚙️</span>Altro</button>
 </nav>
@@ -105,7 +112,7 @@ ol, ul { padding-left: 20px; } li { margin-bottom: 6px; }
 <script src="i18n.js"></script>
 <script>
 "use strict";
-const VERSION = "1.3";
+const VERSION = "1.4";
 const KEY = "lmf_rapido_v1";
 const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -170,7 +177,7 @@ $$(".tabs button").forEach(b => b.onclick = () => { TAB = b.dataset.tab; EDIT = 
 function render() {
   $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === TAB));
   window.scrollTo(0, 0);
-  ({ add: viewAdd, month: viewMonth, send: viewSend, more: viewMore })[TAB]();
+  ({ add: viewAdd, month: viewMonth, stmt: viewStmt, send: viewSend, more: viewMore })[TAB]();
   updateBadge();
 }
 
@@ -386,6 +393,7 @@ async function fetchSummary(manual) {
   } finally {
     SYNC_BUSY = false;
     if (TAB === "month") viewMonth();
+    if (TAB === "stmt") viewStmt();
   }
 }
 function addMonthsISO(iso, k) {
@@ -445,6 +453,67 @@ function viewMonth() {
     ${noLim.length ? `<div class="card"><h2>Senza limite</h2>${noLim.map(r => `<div class="lim"><div class="top"><span class="e" style="background:${r.color}2e">${esc(r.icon)}</span><span class="nm">${esc(r.name)}</span><b>${BRL.format(r.spent)}</b></div></div>`).join("")}</div>` : ""}`;
   if ($("#refresh")) $("#refresh").onclick = () => { fetchSummary(true); viewMonth(); };
   if ($("#gosetup")) $("#gosetup").onclick = () => { TAB = "more"; render(); };
+}
+
+// ------------------------------------------------------------ ESTRATTO (mese corrente e precedente)
+let STM_MONTH = null, STM_F = { inc: false, exp: false };
+function viewStmt() {
+  $("#title").textContent = "Estratto"; $("#savebar").innerHTML = "";
+  const cur = localISO().slice(0, 7);
+  const [cy, cm] = cur.split("-").map(Number);
+  const prevD = new Date(cy, cm - 2, 1), prev = prevD.getFullYear() + "-" + pad(prevD.getMonth() + 1);
+  if (STM_MONTH !== cur && STM_MONTH !== prev) STM_MONTH = cur;
+  const m = STM_MONTH;
+  $("#hdr-info").innerHTML = syncCode() && D.syncPassword ? `<button class="btn" id="refresh" style="width:auto;margin:0;padding:6px 12px">${SYNC_BUSY ? "…" : "↻"}</button>` : "";
+  const sum = D.summary && Array.isArray(D.summary.statement) ? D.summary : null;
+  const mName = mm => { const [y, mo] = mm.split("-").map(Number); return new Date(y, mo - 1, 15).toLocaleDateString(LOCALE, { month: "long", year: "numeric" }); };
+  // voci dal computer
+  const items = (sum ? sum.statement : []).filter(x => x.d.slice(0, 7) === m).map(x => ({
+    date: x.d, type: x.t,
+    desc: x.s, amount: x.a, cat: x.c, sub: x.sc, icon: x.i, color: x.k, acc: x.ac, accTo: x.at, internal: !!x.in, rata: x.r, local: false }));
+  // voci del telefono non ancora arrivate al computer
+  const known = new Set((sum ? sum.statement : []).filter(x => x.u).map(x => x.u).concat(sum && sum.imported ? sum.imported : []));
+  D.tx.forEach(t => {
+    if (known.has(t.uuid)) return;
+    const n = t.type === "GASTO" ? (t.installments || 1) : 1, cents = Math.round(t.amount * 100), base = Math.floor(cents / n);
+    for (let k = 0; k < n; k++) {
+      const d = addMonthsISO(t.date, k); if (d.slice(0, 7) !== m) continue;
+      const c = t.category ? findCat(t.type, t.category) || {} : {};
+      items.push({ date: d, type: t.type, desc: t.description || t.subcategory || t.category || "Trasferimento", amount: (k === n - 1 ? cents - base * (n - 1) : base) / 100,
+        cat: t.category, sub: t.subcategory, icon: c.icon, color: c.color, acc: t.account, accTo: t.account_to, internal: !!c.internal,
+        rata: n > 1 ? (k + 1) + "/" + n : null, local: true });
+    }
+  });
+  items.sort((a, b) => b.date.localeCompare(a.date));
+  // filtro: nessuno (o entrambi) selezionato = tutto; altrimenti solo entrate o solo uscite
+  const only = STM_F.inc && !STM_F.exp ? "GANHO" : STM_F.exp && !STM_F.inc ? "GASTO" : null;
+  const shown = only ? items.filter(x => x.type === only) : items;
+  const inc = items.filter(x => x.type === "GANHO" && !x.internal).reduce((a, x) => a + x.amount, 0);
+  const exp = items.filter(x => x.type === "GASTO" && !x.internal).reduce((a, x) => a + x.amount, 0);
+  const days = {}; shown.forEach(x => (days[x.date] = days[x.date] || []).push(x));
+  const today = localISO();
+  const multiAcc = new Set(items.map(x => x.acc)).size > 1;
+  const row = x => {
+    const tr = x.type === "TRANSFERENCIA";
+    const icon = tr ? "⇄" : x.icon || "•", color = tr ? "#4f9dff" : x.color || "#888";
+    const meta = tr ? `${esc(x.acc)} → ${esc(x.accTo || "")}` : esc(x.sub || x.cat || "") + (multiAcc ? " · " + esc(x.acc || "") : "");
+    const sign = x.type === "GANHO" ? "+" : x.type === "GASTO" ? "−" : "";
+    const pills = (x.rata && !/\(\d+\/\d+\)$/.test(x.desc || "") ? `<span class="pill">${esc(x.rata)}</span>` : "") + (x.date > today ? `<span class="pill">previsto</span>` : "") + (x.local ? `<span class="pill">📱 non ancora sul computer</span>` : "");
+    return `<div class="tx ${x.date > today ? "fut" : ""}"><div class="e" style="background:${color}2e">${esc(icon)}</div><div class="info"><div class="d">${esc(x.desc)}</div><div class="m">${meta} ${pills}</div></div><div class="a ${x.type === "GANHO" ? "pos" : tr ? "muted" : ""}">${sign}${BRL.format(x.amount)}</div></div>`;
+  };
+  const bal = sum && sum.balances ? sum.balances : {};
+  $("#main").innerHTML = `
+    <div class="seg">${[prev, cur].map(mm => `<button data-sm="${mm}" class="${mm === m ? "on GANHO" : ""}" style="text-transform:capitalize">${esc(mName(mm))}</button>`).join("")}</div>
+    <div class="card"><div class="row"><div><div class="muted small">Entrate</div><b class="pos">${BRL.format(inc)}</b></div><div><div class="muted small">Uscite</div><b class="neg">${BRL.format(exp)}</b></div><div><div class="muted small">Risultato</div><b class="${inc - exp >= 0 ? "pos" : "neg"}">${BRL.format(inc - exp)}</b></div></div>
+      ${!sum ? `<p class="small muted" style="margin:8px 0 0">${syncCode() && D.syncPassword ? "In attesa dei dati dal computer: per ora vedi solo le voci del telefono." : "Per vedere anche i movimenti registrati sul computer, configura la sincronizzazione in <b>Altro</b>."}</p>`
+        : `<p class="small muted" style="margin:8px 0 0">Dati del computer del ${new Date(sum.generated_at).toLocaleString(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}${D.syncError ? ` · <span class="amber-t">⚠ ${esc(D.syncError)}</span>` : ""}</p>`}</div>
+    <div class="chips" style="margin:0 0 4px"><button data-sf="inc" class="${STM_F.inc ? "on" : ""}">＋ Entrate</button><button data-sf="exp" class="${STM_F.exp ? "on" : ""}">− Uscite</button>
+      ${only ? `<span class="small muted" style="align-self:center">${shown.length} movimenti · ${BRL.format(shown.reduce((a, x) => a + x.amount, 0))}</span>` : ""}</div>
+    ${shown.length ? Object.keys(days).map(d => `<div class="stm-day"><span>${dayName(d)}</span><span class="bal">${bal[d] !== undefined ? "saldo " + BRL.format(bal[d]) : ""}</span></div><div class="stm-list">${days[d].map(row).join("")}</div>`).join("")
+      : `<div class="empty">Nessun movimento in questo mese.</div>`}`;
+  $$("[data-sm]").forEach(b => b.onclick = () => { STM_MONTH = b.dataset.sm; viewStmt(); window.scrollTo(0, 0); });
+  $$("[data-sf]").forEach(b => b.onclick = () => { STM_F[b.dataset.sf] = !STM_F[b.dataset.sf]; viewStmt(); });
+  if ($("#refresh")) $("#refresh").onclick = () => { fetchSummary(true); viewStmt(); };
 }
 
 // ------------------------------------------------------------ DA INVIARE
