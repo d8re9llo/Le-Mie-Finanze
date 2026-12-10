@@ -86,6 +86,11 @@ details[open] summary { border-bottom:1px solid var(--line); margin-bottom:12px;
 .lim .bot { display:flex; justify-content:space-between; gap:8px; font-size:12.5px; color:var(--muted); } .lim .bot span:last-child { white-space:nowrap; }
 .lim .pct { font-weight:800; font-size:15px; min-width:46px; text-align:right; }
 .amber-t { color: var(--amber); }
+.warn { background:rgba(245,166,35,.12); border:1px solid rgba(245,166,35,.45); border-radius:12px; padding:9px 11px; margin-top:10px; font-size:13.5px; }
+.card details { background:none; border:none; border-top:1px solid var(--line); border-radius:0; padding:0; margin:10px 0 0; }
+.card details[open] summary { border-bottom:none; margin-bottom:4px; }
+.cardline { display:flex; justify-content:space-between; gap:10px; padding:7px 0; font-size:14px; border-top:1px solid var(--line); }
+.cardline:first-of-type { border-top:none; }
 .stm-day { position: sticky; top: calc(50px + var(--safe-t)); z-index: 5; background: var(--bg); display:flex; justify-content:space-between; align-items:baseline;
   padding: 14px 4px 6px; font-size:13px; font-weight:700; color:var(--muted); border-bottom:1px solid var(--line); text-transform: capitalize; }
 .stm-day .bal { font-weight:600; font-size:12px; text-transform:none; }
@@ -104,6 +109,7 @@ ol, ul { padding-left: 20px; } li { margin-bottom: 6px; }
   <button data-tab="add" class="on"><span class="i">➕</span>Aggiungi</button>
   <button data-tab="month"><span class="i">📊</span>Mese</button>
   <button data-tab="stmt"><span class="i">📄</span>Estratto</button>
+  <button data-tab="cards"><span class="i">💳</span>Carte</button>
   <button data-tab="send"><span class="i">📤</span>Da inviare<span class="badge" id="badge" hidden></span></button>
   <button data-tab="more"><span class="i">⚙️</span>Altro</button>
 </nav>
@@ -112,7 +118,7 @@ ol, ul { padding-left: 20px; } li { margin-bottom: 6px; }
 <script src="i18n.js"></script>
 <script>
 "use strict";
-const VERSION = "1.4";
+const VERSION = "1.5";
 const KEY = "lmf_rapido_v1";
 const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -177,7 +183,7 @@ $$(".tabs button").forEach(b => b.onclick = () => { TAB = b.dataset.tab; EDIT = 
 function render() {
   $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === TAB));
   window.scrollTo(0, 0);
-  ({ add: viewAdd, month: viewMonth, stmt: viewStmt, send: viewSend, more: viewMore })[TAB]();
+  ({ add: viewAdd, month: viewMonth, stmt: viewStmt, cards: viewCards, send: viewSend, more: viewMore })[TAB]();
   updateBadge();
 }
 
@@ -215,6 +221,7 @@ function viewAdd() {
       <div class="field"><label>${t === "GANHO" ? "Ricevuto su" : t === "TRANSFERENCIA" ? "Dal conto" : "Pagato con"}</label><select id="acc">${accOpts(F.account)}</select></div>
       ${t === "TRANSFERENCIA" ? `<div class="field"><label>Al conto</label><select id="acc2"><option value="">—</option>${accOpts(F.account_to)}</select></div>` : ""}
     </div>
+    <div class="hint" id="cardhint" style="margin-top:-6px;margin-bottom:8px"></div>
     <div class="field"><label>Data</label><div class="chips">
       <button data-date="${today}" class="${F.date === today ? "on" : ""}">Oggi</button><button data-date="${yest}" class="${F.date === yest ? "on" : ""}">Ieri</button>
       <input type="date" id="date" value="${F.date}" style="flex:1;min-width:150px;padding:8px 10px;border-radius:999px"></div></div>
@@ -225,6 +232,7 @@ function viewAdd() {
     </details>
     ${EDIT ? `<button class="btn danger" id="del">🗑 Elimina movimento</button><button class="btn" id="cancel">Annulla modifica</button>` : ""}`;
   drawSave();
+  cardHint();
   // eventi
   $$("[data-type]").forEach(b => b.onclick = () => { readForm(); F.type = b.dataset.type; F.category = F.subcategory = null; D.last.type = F.type; persist(); viewAdd(); });
   $$("[data-cat]").forEach(b => b.onclick = () => { readForm(); F.category = b.dataset.cat; F.subcategory = findCat(F.type, F.category).subs[0]; viewAdd(); drawSave(); });
@@ -233,8 +241,8 @@ function viewAdd() {
   if ($("#morecats")) $("#morecats").onclick = () => { readForm(); SHOW_ALL = !SHOW_ALL; viewAdd(); };
   $("#amt").oninput = () => { F.amount = $("#amt").value; drawSave(); };
   $("#date").onchange = () => { F.date = $("#date").value || localISO(); viewAdd(); };
-  $("#acc").onchange = () => F.account = $("#acc").value;
-  if ($("#inst")) $("#inst").onchange = () => { F.installments = +$("#inst").value; drawSave(); };
+  $("#acc").onchange = () => { F.account = $("#acc").value; cardHint(); };
+  if ($("#inst")) $("#inst").onchange = () => { F.installments = +$("#inst").value; drawSave(); cardHint(); };
   if ($("#acc2")) $("#acc2").onchange = () => { F.account_to = $("#acc2").value || null; drawSave(); };
   $("#desc").onchange = () => {
     F.description = $("#desc").value.trim();
@@ -384,6 +392,7 @@ async function fetchSummary(manual) {
     try { sum = await decryptSummary(JSON.parse(content), D.syncPassword); }
     catch (e) { throw new Error(e.message === "password" ? "password errata" : "riepilogo non leggibile"); }
     D.summary = sum; D.summaryAt = new Date().toISOString(); D.syncError = null;
+    if (Array.isArray(sum.accounts) && sum.accounts.length) D.config.accounts = sum.accounts;  // conti e carte come sul computer
     D.limits = {}; sum.categories.forEach(c => D.limits[c.name] = { limit: c.limit, icon: c.icon, color: c.color });
     persist();
     if (manual) toast("Riepilogo aggiornato ✓");
@@ -394,6 +403,7 @@ async function fetchSummary(manual) {
     SYNC_BUSY = false;
     if (TAB === "month") viewMonth();
     if (TAB === "stmt") viewStmt();
+    if (TAB === "cards") viewCards();
   }
 }
 function addMonthsISO(iso, k) {
@@ -514,6 +524,86 @@ function viewStmt() {
   $$("[data-sm]").forEach(b => b.onclick = () => { STM_MONTH = b.dataset.sm; viewStmt(); window.scrollTo(0, 0); });
   $$("[data-sf]").forEach(b => b.onclick = () => { STM_F[b.dataset.sf] = !STM_F[b.dataset.sf]; viewStmt(); });
   if ($("#refresh")) $("#refresh").onclick = () => { fetchSummary(true); viewStmt(); };
+}
+
+// ------------------------------------------------------------ CARTE DI CREDITO
+// Una fattura si identifica con il mese della scadenza ("2026-12"). Stessa logica del computer (app.py, CardCycle):
+// la fattura raccoglie gli acquisti fatti dopo la chiusura precedente e fino alla sua chiusura.
+const sumCard = name => (D.summary && Array.isArray(D.summary.cards) ? D.summary.cards : []).find(c => c.n === name) || null;
+function cardCfg(name) {
+  const a = accounts().find(x => x.name === name), s = sumCard(name);
+  if (a && a.type === "cartao" && a.closing_day && a.due_day) return { name, cd: +a.closing_day, dd: +a.due_day };
+  if (s && s.cd && s.dd) return { name, cd: +s.cd, dd: +s.dd };
+  return null;
+}
+const dayIn = (y, m, d) => y + "-" + pad(m) + "-" + pad(Math.min(d, new Date(y, m, 0).getDate()));
+const monthAdd = (mo, k) => addMonthsISO(mo + "-01", k).slice(0, 7);
+const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
+const shortDate = iso => { const [y, m, d] = iso.split("-"); return d + "/" + m; };
+function cardDates(c, mo) {  // {closing, due} della fattura che scade nel mese "mo" (con le date corrette sul computer, se note)
+  const s = sumCard(c.name);
+  for (const inv of s ? [s.open, s.to_pay] : []) if (inv && inv.due.slice(0, 7) === mo) return { closing: inv.closing, due: inv.due };
+  const [y, m] = mo.split("-").map(Number);
+  let cy = y, cm = m; if (c.cd >= c.dd) { cm--; if (cm < 1) { cm = 12; cy--; } }
+  return { closing: dayIn(cy, cm, c.cd), due: dayIn(y, m, c.dd) };
+}
+function cardMonthFor(c, iso) {
+  for (let k = -1; k <= 3; k++) { const mo = monthAdd(iso.slice(0, 7), k); if (cardDates(c, mo).closing >= iso) return mo; }
+  return monthAdd(iso.slice(0, 7), 3);
+}
+const daysTxt = n => n <= 0 ? "oggi" : n === 1 ? "domani" : "tra " + n + " giorni";
+function cardHint() {
+  const el = $("#cardhint"); if (!el) return;
+  const c = F && F.type === "GASTO" ? cardCfg(F.account) : null;
+  if (!c) { el.textContent = ""; return; }
+  const mo = cardMonthFor(c, F.date), dt = cardDates(c, mo), today = localISO();
+  const left = daysBetween(today, cardDates(c, cardMonthFor(c, today)).closing);
+  el.textContent = "💳 " + (F.installments > 1 ? "1ª rata nella fattura" : "Fattura") + " che scade il " + shortDate(dt.due)
+    + (mo === cardMonthFor(c, today) && left <= 3 ? " · chiude " + daysTxt(left) : "");
+}
+function viewCards() {
+  $("#title").textContent = "Carte di credito"; $("#savebar").innerHTML = "";
+  $("#hdr-info").innerHTML = syncCode() && D.syncPassword ? `<button class="btn" id="refresh" style="width:auto;margin:0;padding:6px 12px">${SYNC_BUSY ? "…" : "↻"}</button>` : "";
+  const names = Array.from(new Set(accounts().filter(a => a.type === "cartao").map(a => a.name)
+    .concat((D.summary && D.summary.cards || []).map(c => c.n))));
+  const sum = D.summary || null, today = localISO();
+  const known = new Set((sum && sum.statement ? sum.statement : []).filter(x => x.u).map(x => x.u).concat(sum && sum.imported ? sum.imported : []));
+  const blocks = names.map(name => {
+    const c = cardCfg(name), s = sumCard(name);
+    if (!c) return `<div class="card"><h2>💳 ${esc(name)}</h2><p class="small muted" style="margin:0">Indica sul computer il giorno di chiusura e di scadenza di questa carta.</p></div>`;
+    const mo = cardMonthFor(c, today), dt = cardDates(c, mo), left = daysBetween(today, dt.closing);
+    // totale della fattura aperta: dal computer + spese del telefono non ancora arrivate
+    let base = 0, toPay = s && s.to_pay ? s.to_pay : null;
+    if (s && s.open && s.open.due.slice(0, 7) === mo) base = s.open.total;
+    else if (s && s.open && s.open.due.slice(0, 7) < mo) toPay = Object.assign({}, s.open);  // riepilogo di prima della chiusura
+    let extra = 0;
+    D.tx.forEach(t => {
+      if (t.account !== name || known.has(t.uuid) || (t.type !== "GASTO" && t.type !== "GANHO")) return;
+      const n = t.type === "GASTO" ? (t.installments || 1) : 1, cents = Math.round(t.amount * 100), b = Math.floor(cents / n);
+      for (let k = 0; k < n; k++) {
+        if (cardMonthFor(c, addMonthsISO(t.date, k)) !== mo) continue;
+        extra += (t.type === "GASTO" ? 1 : -1) * (k === n - 1 ? cents - b * (n - 1) : b) / 100;
+      }
+    });
+    const bestD = new Date(dt.closing + "T12:00:00"); bestD.setDate(bestD.getDate() + 1);  // giorno dopo la chiusura
+    const next = s && s.next ? s.next.filter(i => i.m > mo && i.t) : [];
+    return `<div class="card">
+      <div class="row" style="align-items:baseline"><h2 style="margin:0"><span style="color:${esc(s && s.k || "var(--accent)")}">●</span> ${esc(name)}</h2>
+        <span class="small muted" style="text-align:right">chiude il ${c.cd} · scade il ${c.dd}</span></div>
+      ${left <= 3 ? `<div class="warn">⏰ <b>Chiude ${daysTxt(left)}</b>: dal ${shortDate(localISO(bestD))} gli acquisti vanno nella fattura successiva.</div>` : ""}
+      <div class="small muted" style="margin-top:10px">Fattura aperta · scade il ${shortDate(dt.due)}</div>
+      <div style="font-size:28px;font-weight:800">${BRL.format(base + extra)}</div>
+      <div class="small muted">chiude ${daysTxt(left)} (${shortDate(dt.closing)})${extra ? ` · <span class="pill">📱 +${BRL.format(extra)}</span>` : ""}</div>
+      ${toPay && toPay.due >= today ? `<div class="cardline"><span>Da pagare entro il ${shortDate(toPay.due)}</span><b class="neg">${BRL.format(toPay.total)}</b></div>` : ""}
+      <div class="cardline"><span>Giorno migliore per acquistare</span><b>${shortDate(localISO(bestD))}</b></div>
+      ${next.length ? `<details><summary>Prossime fatture (${BRL.format(next.reduce((a, i) => a + i.t, 0))})</summary>${next.map(i => `<div class="cardline"><span>scade il ${shortDate(i.due)}</span><span>${BRL.format(i.t)}</span></div>`).join("")}</details>` : ""}
+      ${s && s.inst && s.inst.length ? `<details><summary>Rate in corso (${s.inst.length})</summary>${s.inst.map(i => `<div class="cardline"><span>${esc(i.i || "")} ${esc(i.s)} <span class="muted">${i.no}/${i.of}</span></span><span>${BRL.format(i.r)} <span class="muted small">· restano ${BRL.format(i.l)}</span></span></div>`).join("")}</details>` : ""}
+      ${s && s.rec && s.rec.length ? `<details><summary>Spese ricorrenti (${s.rec.length})</summary>${s.rec.map(r => `<div class="cardline"><span>${esc(r.i || "🔁")} ${esc(r.s)}</span><span>${BRL.format(r.a)}</span></div>`).join("")}</details>` : ""}
+    </div>`;
+  });
+  $("#main").innerHTML = blocks.length ? blocks.join("") + (sum && sum.generated_at ? `<p class="small muted" style="text-align:center">Dati del computer del ${new Date(sum.generated_at).toLocaleString(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>` : "")
+    : `<div class="card empty">Nessuna carta di credito.<br>Sul computer crea un conto di tipo “Carta di credito” con giorno di chiusura e di scadenza.</div>`;
+  if ($("#refresh")) $("#refresh").onclick = () => { fetchSummary(true); viewCards(); };
 }
 
 // ------------------------------------------------------------ DA INVIARE

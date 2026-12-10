@@ -1,5 +1,10 @@
 /* Dizionario italiano -> português (Brasil) per l'app del telefono */
 window.I18N_PT = {
+  // carte di credito (1.5)
+  "Carte": "Cartões", "Carte di credito": "Cartões de crédito", "Giorno migliore per acquistare": "Melhor dia de compra",
+  "Indica sul computer il giorno di chiusura e di scadenza di questa carta.": "Informe no computador o dia de fechamento e de vencimento deste cartão.",
+  "Nessuna carta di credito.": "Nenhum cartão de crédito.",
+  "Sul computer crea un conto di tipo “Carta di credito” con giorno di chiusura e di scadenza.": "No computador, crie uma conta do tipo “Cartão de crédito” com dia de fechamento e de vencimento.",
   "Le Mie Finanze · Rapido": "Minhas Finanças · Rápido", "Nuovo movimento": "Novo lançamento", "Modifica movimento": "Editar lançamento",
   "Da inviare": "A enviar", "Altro": "Mais", "Aggiungi": "Adicionar",
   "− Spesa": "− Gasto", "＋ Entrata": "＋ Ganho", "⇄ Trasf.": "⇄ Transf.", "Descrizione (facoltativa)": "Descrição (opcional)",
@@ -56,6 +61,19 @@ window.I18N_PT = {
   "Nessun riepilogo del computer per questo mese: per ora conto solo le spese del telefono.": "Nenhum resumo do computador para este mês: por enquanto conto só os gastos do celular.",
 };
 window.I18N_PT_PATTERNS = [
+  // carte di credito (1.5)
+  ["chiude il (\\d+) · scade il (\\d+)", "fecha dia $1 · vence dia $2"],
+  ["Chiude (oggi|domani|tra (\\d+) giorni)", (m, w, n) => "Fecha " + (w === "oggi" ? "hoje" : w === "domani" ? "amanhã" : "em " + n + " dias")],
+  [": dal (\\d\\d/\\d\\d) gli acquisti vanno nella fattura successiva\\.", ": a partir de $1 as compras entram na fatura seguinte."],
+  ["Fattura aperta · scade il (\\d\\d/\\d\\d)", "Fatura aberta · vence em $1"],
+  ["chiude (oggi|domani|tra (\\d+) giorni) \\((\\d\\d/\\d\\d)\\)( ·)?", (m, w, n, d, x) => "fecha " + (w === "oggi" ? "hoje" : w === "domani" ? "amanhã" : "em " + n + " dias") + " (" + d + ")" + (x || "")],
+  ["Da pagare entro il (\\d\\d/\\d\\d)", "A pagar até $1"],
+  ["Prossime fatture \\((.+)\\)", "Próximas faturas ($1)"], ["scade il (\\d\\d/\\d\\d)", "vence em $1"],
+  ["Rate in corso \\((\\d+)\\)", "Parcelas em andamento ($1)"], ["· restano (.+)", "· restam $1"],
+  ["Spese ricorrenti \\((\\d+)\\)", "Gastos recorrentes ($1)"],
+  ["💳 (Fattura|1ª rata nella fattura) che scade il (\\d\\d/\\d\\d)( · chiude (oggi|domani|tra (\\d+) giorni))?",
+    (m, k, d, x, w, n) => "💳 " + (k === "Fattura" ? "Fatura" : "1ª parcela na fatura") + " que vence em " + d +
+      (x ? " · fecha " + (w === "oggi" ? "hoje" : w === "domani" ? "amanhã" : "em " + n + " dias") : "")],
   ["(\\d+) movimenti · (R\\$.+)", "$1 lançamentos · $2"],
   ["saldo (.+)", "saldo $1"],
   ["🔄 Invia ora \\((\\d+)\\)", "🔄 Enviar agora ($1)"],
