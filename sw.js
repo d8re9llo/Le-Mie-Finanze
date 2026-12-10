@@ -1,5 +1,5 @@
 /* Service worker: rende l'app utilizzabile senza connessione */
-const CACHE = "lmf-rapido-v8";
+const CACHE = "lmf-rapido-v9";
 const FILES = ["./", "./index.html", "./defaults.js", "./manifest.webmanifest", "./i18n.js", "./i18n-pt.js", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

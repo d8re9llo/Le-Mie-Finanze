@@ -61,6 +61,7 @@ window.I18N_PT = {
   "Nessun riepilogo del computer per questo mese: per ora conto solo le spese del telefono.": "Nenhum resumo do computador para este mês: por enquanto conto só os gastos do celular.",
 };
 window.I18N_PT_PATTERNS = [
+  ["Fattura (.+) (\\d\\d/\\d{4})", "Fatura $1 $2"],
   // carte di credito (1.5)
   ["chiude il (\\d+) · scade il (\\d+)", "fecha dia $1 · vence dia $2"],
   ["Chiude (oggi|domani|tra (\\d+) giorni)", (m, w, n) => "Fecha " + (w === "oggi" ? "hoje" : w === "domani" ? "amanhã" : "em " + n + " dias")],
